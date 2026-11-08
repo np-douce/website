@@ -42,7 +42,7 @@ function startGeneration() {
   job = generateHi();
 }
 
-const URI7='ui://audio-test/piper-dynamic-v8.html';
+const URI7='ui://audio-test/piper-dynamic-v9.html';
 const BASE='https://np-douce-audio-test-mcp.onrender.com';
 // All three DarkNightPrincess clips below are Freesound CC0 recordings.
 // Keep the original Lemonjolly kiss and classic giggle for backward compatibility.
@@ -206,6 +206,28 @@ html,body{margin:0;padding:0;background:transparent}
 const base='${BASE}',audio=document.getElementById('player'),statusEl=document.getElementById('status');
 const replay=document.getElementById('replay');
 let task=null,index=0,pauseTimer=null,lockedId=null;
+let nextRpcId=1;
+function initializeMcpApp(){
+ return new Promise((resolve,reject)=>{
+  const id=nextRpcId++;
+  const timeout=setTimeout(()=>{window.removeEventListener('message',onResponse);reject(new Error('Host initialization timed out'));},4500);
+  function onResponse(e){
+   if(e.source!==window.parent||e.data?.jsonrpc!=='2.0'||e.data?.id!==id)return;
+   clearTimeout(timeout);window.removeEventListener('message',onResponse);
+   if(e.data.error)reject(new Error(e.data.error.message||'Host initialization failed'));
+   else resolve(e.data.result);
+  }
+  window.addEventListener('message',onResponse);
+  window.parent.postMessage({
+   jsonrpc:'2.0',id,method:'ui/initialize',
+   params:{
+    protocolVersion:'2026-01-26',
+    appInfo:{name:'Piper dynamic audio player',version:'1.0.0'},
+    appCapabilities:{availableDisplayModes:['inline']}
+   }
+  },'*');
+ });
+}
 function acceptTask(payload){
  const o=payload?.structuredContent??payload?.result?.structuredContent??payload?.toolOutput?.structuredContent??payload?.toolOutput??payload;
  const id=o?.taskId??o?.task_id;
@@ -218,11 +240,20 @@ function acceptTask(payload){
   poll();
  }
 }
-acceptTask(window.openai?.toolOutput);
 window.addEventListener('message',e=>{
  if(e.source!==window.parent||e.data?.jsonrpc!=='2.0')return;
  if(e.data.method==='ui/notifications/tool-result'||e.data.method==='ui/notifications/tool-input')acceptTask(e.data.params);
 });
+async function connectMcpApp(){
+ try{
+  await initializeMcpApp();
+  window.parent.postMessage({jsonrpc:'2.0',method:'ui/notifications/initialized',params:{}},'*');
+  acceptTask(window.openai?.toolOutput);
+ }catch(e){
+  statusEl.textContent='Player initialization failed: '+e.message;
+ }
+}
+connectMcpApp();
 function setFirstSegment(){
  if(!task)return;
  index=0;
@@ -260,7 +291,6 @@ async function poll(){
  }catch(e){statusEl.textContent='Waiting for server';}
  setTimeout(poll,1600);
 }
-poll();
 </script></body></html>`;
    return {contents:[{
     uri:URI7,
