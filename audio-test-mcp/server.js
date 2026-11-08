@@ -42,7 +42,7 @@ function startGeneration() {
   job = generateHi();
 }
 
-const URI7='ui://audio-test/piper-dynamic-v7.html';
+const URI7='ui://audio-test/piper-dynamic-v8.html';
 const BASE='https://np-douce-audio-test-mcp.onrender.com';
 // All three DarkNightPrincess clips below are Freesound CC0 recordings.
 // Keep the original Lemonjolly kiss and classic giggle for backward compatibility.
@@ -262,7 +262,18 @@ async function poll(){
 }
 poll();
 </script></body></html>`;
-   return {contents:[{uri:URI7,mimeType:RESOURCE_MIME_TYPE,text:html}]};
+   return {contents:[{
+    uri:URI7,
+    mimeType:RESOURCE_MIME_TYPE,
+    text:html,
+    _meta:{
+     ui:{csp:{connectDomains:[BASE],resourceDomains:[BASE,'https://cdn.freesound.org']}},
+     'openai/widgetCSP':{
+      connect_domains:[BASE],
+      resource_domains:[BASE,'https://cdn.freesound.org']
+     }
+    }
+   }]};
   });
   registerAppTool(server,'compose_piper_audio_v7',{
    title:'Piper WARMF dynamic speech and expressions',
