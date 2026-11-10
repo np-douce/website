@@ -319,6 +319,11 @@ async function poll(){
 const port = Number(process.env.PORT || 8787);
 createServer(async (req, res) => {
   const url = new URL(req.url || '/', 'http://localhost');
+  if (url.pathname === '/health' && req.method === 'GET') {
+    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+    res.end(JSON.stringify({ status: 'ok', service: 'piper-warmf', voice: 'warmf', audioTool: 'compose_piper_audio_v7', widget: 'piper-dynamic-v9', commit: process.env.RENDER_GIT_COMMIT || null }));
+    return;
+  }
 
   if(url.pathname==='/audio-test/v7/status'&&req.method==='GET'){
    const task=tasks.get(url.searchParams.get('id')||latestTask);
